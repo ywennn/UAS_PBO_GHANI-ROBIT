@@ -5,7 +5,6 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -16,44 +15,55 @@ import com.example.puthreads.viewmodel.AuthState
 import com.example.puthreads.viewmodel.AuthViewModel
 
 @Composable
-fun Login(navController: NavHostController) {
-    val authViewModel: AuthViewModel = viewModel()
+fun Login(
+    navController: NavHostController,
+    authViewModel: AuthViewModel = viewModel()
+) {
     val authState by authViewModel.authState.collectAsState()
 
     var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
 
     LaunchedEffect(authState) {
-        if (authState is AuthState.Success) {
+        if (authState is AuthState.Authenticated) {
             navController.navigate(Routes.BottomNav.routes) {
                 popUpTo(Routes.Login.routes) { inclusive = true }
-                popUpTo(Routes.Register.routes) { inclusive = true } // Buang Register juga jika ada
+                launchSingleTop = true
             }
         }
     }
 
     Column(
-        modifier = Modifier.fillMaxSize().padding(24.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(24.dp),
+        verticalArrangement = Arrangement.Center,
+        horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Text("Puthreads Login", fontSize = 28.sp, fontWeight = FontWeight.ExtraBold)
-        Spacer(modifier = Modifier.height(30.dp))
+        Text(
+            text = "Login",
+            fontSize = 28.sp,
+            style = MaterialTheme.typography.headlineMedium
+        )
+
+        Spacer(modifier = Modifier.height(24.dp))
 
         OutlinedTextField(
             value = email,
             onValueChange = { email = it },
             label = { Text("Email") },
+            singleLine = true,
             modifier = Modifier.fillMaxWidth()
         )
 
-        Spacer(modifier = Modifier.height(8.dp))
+        Spacer(modifier = Modifier.height(12.dp))
 
         OutlinedTextField(
             value = password,
             onValueChange = { password = it },
             label = { Text("Password") },
             visualTransformation = PasswordVisualTransformation(),
+            singleLine = true,
             modifier = Modifier.fillMaxWidth()
         )
 
@@ -65,20 +75,28 @@ fun Login(navController: NavHostController) {
             )
         }
 
-        Spacer(modifier = Modifier.height(30.dp))
+        Spacer(modifier = Modifier.height(24.dp))
 
         if (authState is AuthState.Loading) {
             CircularProgressIndicator()
         } else {
             Button(
-                onClick = { authViewModel.login(email, password) },
+                onClick = {
+                    if (email.isNotBlank() && password.isNotBlank()) {
+                        authViewModel.login(email, password)
+                    }
+                },
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Text("Login", fontSize = 18.sp)
+                Text("Login")
             }
         }
 
-        TextButton(onClick = { navController.navigate(Routes.Register.routes) }) {
+        Spacer(modifier = Modifier.height(12.dp))
+
+        TextButton(
+            onClick = { navController.navigate(Routes.Register.routes) }
+        ) {
             Text("Belum punya akun? Daftar")
         }
     }

@@ -25,8 +25,8 @@ import com.example.puthreads.model.BottomNavItem
 import com.example.puthreads.navigation.Routes
 
 @Composable
-fun BottomNav(navController: NavHostController) { // navController ini milik pusat (untuk Logout)
-    val navController1 = rememberNavController() // navController1 ini milik bar bawah
+fun BottomNav(navController: NavHostController) {
+    val navController1 = rememberNavController()
 
     Scaffold(
         bottomBar = { MyBottomBar(navController1) }
@@ -36,9 +36,24 @@ fun BottomNav(navController: NavHostController) { // navController ini milik pus
             startDestination = Routes.Home.routes,
             modifier = Modifier.padding(innerPadding)
         ) {
-            composable(Routes.Home.routes) { Home() }
+            composable(Routes.Home.routes) {
+                Home() // Tambahkan fungsi navigasi jika perlu ke detail
+            }
             composable(Routes.Search.routes) { Search() }
-            composable(Routes.AddThreads.routes) { AddThreads(navController ) }
+
+            composable(Routes.AddThreads.routes) {
+                AddThread(
+                    onBack = {
+                        navController1.popBackStack()
+                    },
+                    onThreadAdded = {
+                        navController1.navigate(Routes.Home.routes) {
+                            popUpTo(Routes.Home.routes) { inclusive = true }
+                        }
+                    }
+                )
+            }
+
             composable(Routes.Notification.routes) { Notification() }
             composable(Routes.Profile.routes) {
                 Profile(navController)

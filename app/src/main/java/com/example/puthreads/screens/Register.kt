@@ -3,21 +3,25 @@ package com.example.puthreads.screens
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.*
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
-import androidx.compose.ui.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.*
-import androidx.compose.ui.unit.*
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavHostController
 import coil.compose.rememberAsyncImagePainter
@@ -27,11 +31,11 @@ import com.example.puthreads.viewmodel.AuthState
 import com.example.puthreads.viewmodel.AuthViewModel
 
 @Composable
-fun Register(navController: NavHostController) {
+fun Register(
+    navController: NavHostController,
+    authViewModel: AuthViewModel = viewModel()
+) {
     val context = LocalContext.current
-    val authViewModel: AuthViewModel = viewModel()
-
-    // Gunakan collectAsState karena di ViewModel kita pakai StateFlow
     val authState by authViewModel.authState.collectAsState()
 
     var email by remember { mutableStateOf("") }
@@ -43,17 +47,14 @@ fun Register(navController: NavHostController) {
 
     val launcher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.GetContent()
-    ) { uri: Uri? ->
-        imageUri = uri
-    }
+    ) { uri -> imageUri = uri }
 
-    // Navigasi jika sukses
+    // 🔹 Auto navigate ke BottomNav kalau register sukses
     LaunchedEffect(authState) {
-        if (authState is AuthState.Success) {
+        if (authState is AuthState.Authenticated) {
             navController.navigate(Routes.BottomNav.routes) {
                 popUpTo(Routes.Register.routes) { inclusive = true }
-                popUpTo(Routes.Login.routes) { inclusive = true } // Buang Login dari backstack
-
+                launchSingleTop = true
             }
         }
     }
@@ -63,13 +64,18 @@ fun Register(navController: NavHostController) {
             .fillMaxSize()
             .padding(24.dp)
             .verticalScroll(rememberScrollState()),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center
+        horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Text("Regist dulu mas/mba", fontSize = 24.sp, fontWeight = FontWeight.ExtraBold)
+
+        Text(
+            text = "Daftar Akun",
+            fontSize = 28.sp,
+            style = MaterialTheme.typography.headlineMedium
+        )
+
         Spacer(modifier = Modifier.height(20.dp))
 
-        // Box untuk Foto Profil
+        // Avatar
         Box(
             modifier = Modifier
                 .size(96.dp)
@@ -89,57 +95,60 @@ fun Register(navController: NavHostController) {
             )
         }
 
-        Text("Ketuk untuk ganti foto", fontSize = 12.sp, modifier = Modifier.padding(top = 8.dp))
+        Text("Ketuk untuk ganti foto", fontSize = 12.sp)
         Spacer(modifier = Modifier.height(20.dp))
 
-        OutlinedTextField(
-            value = email,
-            onValueChange = { email = it },
-            label = { Text("Email") },
-            modifier = Modifier.fillMaxWidth(),
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email)
-        )
-        OutlinedTextField(value = name, onValueChange = { name = it }, label = { Text("Name") }, modifier = Modifier.fillMaxWidth())
-        OutlinedTextField(value = username, onValueChange = { username = it }, label = { Text("Username") }, modifier = Modifier.fillMaxWidth())
-        OutlinedTextField(value = bio, onValueChange = { bio = it }, label = { Text("Bio") }, modifier = Modifier.fillMaxWidth())
+        OutlinedTextField(email, { email = it }, label = { Text("Email") }, modifier = Modifier.fillMaxWidth())
+        OutlinedTextField(name, { name = it }, label = { Text("Nama") }, modifier = Modifier.fillMaxWidth())
+        OutlinedTextField(username, { username = it }, label = { Text("Username") }, modifier = Modifier.fillMaxWidth())
+        OutlinedTextField(bio, { bio = it }, label = { Text("Bio") }, modifier = Modifier.fillMaxWidth())
         OutlinedTextField(
             value = password,
             onValueChange = { password = it },
             label = { Text("Password") },
             visualTransformation = PasswordVisualTransformation(),
-            modifier = Modifier.fillMaxWidth(),
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password)
+            modifier = Modifier.fillMaxWidth()
         )
 
-        // Menampilkan Error jika ada
         if (authState is AuthState.Error) {
             Text(
                 text = (authState as AuthState.Error).message,
-                color = Color.Red,
+                color = MaterialTheme.colorScheme.error,
                 modifier = Modifier.padding(top = 8.dp)
             )
         }
 
-        Spacer(modifier = Modifier.height(30.dp))
+        Spacer(modifier = Modifier.height(24.dp))
 
         if (authState is AuthState.Loading) {
             CircularProgressIndicator()
         } else {
-            ElevatedButton(
+            Button(
                 onClick = {
-                    // Ambil bytes dari URI untuk dikirim ke ViewModel & diupload ke Supabase
                     val imageBytes = imageUri?.let {
                         context.contentResolver.openInputStream(it)?.readBytes()
                     }
-                    authViewModel.signUp(email, password, username, name, bio, imageBytes)
+
+                    authViewModel.signUp(
+                        email = email,
+                        password = password,
+                        username = username,
+                        name = name,
+                        bio = bio,
+                        imageBytes = imageBytes
+                    )
                 },
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Text("Daftar", fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                Text("Daftar")
             }
         }
 
-        TextButton(onClick = { navController.navigate(Routes.Login.routes) }) {
+        Spacer(modifier = Modifier.height(12.dp))
+
+        TextButton(
+            onClick = { navController.popBackStack() }
+        ) {
             Text("Sudah punya akun? Login")
         }
     }

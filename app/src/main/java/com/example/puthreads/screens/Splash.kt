@@ -21,7 +21,6 @@ import kotlinx.coroutines.delay
 @Composable
 fun Splash(navController: NavHostController) {
 
-    // --- UI Tampilan Splash ---
     ConstraintLayout(modifier = Modifier.fillMaxSize()) {
         val (image) = createRefs()
         Image(
@@ -29,41 +28,33 @@ fun Splash(navController: NavHostController) {
             contentDescription = "logo",
             modifier = Modifier
                 .constrainAs(image) {
-                    top.linkTo(parent.top)
-                    bottom.linkTo(parent.bottom)
-                    start.linkTo(parent.start)
-                    end.linkTo(parent.end)
+                    centerTo(parent)
                 }
                 .size(120.dp)
         )
     }
 
-    // --- Logika Cek Sesi (Auto Login) ---
     LaunchedEffect(Unit) {
-        // Kita monitor perubahan status auth secara real-time
         SupabaseClient.client.auth.sessionStatus.collect { status ->
             when (status) {
                 is SessionStatus.Authenticated -> {
-                    // Jika berhasil load session atau baru login
-                    Log.d("SUPABASE_DEBUG", "Status: Terautentikasi. Ke Home.")
                     navController.navigate(Routes.BottomNav.routes) {
                         popUpTo(Routes.Splash.routes) { inclusive = true }
+                        launchSingleTop = true
                     }
                 }
+
                 is SessionStatus.NotAuthenticated -> {
-                    // Tunggu sebentar untuk memastikan bukan karena loading yang lambat
-                    delay(2000)
+                    delay(1500)
                     if (SupabaseClient.client.auth.currentSessionOrNull() == null) {
-                        Log.d("SUPABASE_DEBUG", "Status: Tidak ada sesi. Ke Login.")
                         navController.navigate(Routes.Login.routes) {
                             popUpTo(Routes.Splash.routes) { inclusive = true }
+                            launchSingleTop = true
                         }
                     }
                 }
-                else -> {
-                    // Sedang loading (LoadingFromStorage), diamkan saja sampai status berubah
-                    Log.d("SUPABASE_DEBUG", "Sedang memuat sesi...")
-                }
+
+                else -> Unit
             }
         }
     }
